@@ -22,6 +22,11 @@ export interface Service {
   description?: string;
   version: string;
   status: 'active' | 'inactive' | 'deprecated';
+  owner: string;
+  tags: string[];
+  serviceType: 'APPLICATION' | 'DATABASE' | 'QUEUE' | 'CACHE' | 'GATEWAY' | 'MONITORING';
+  supportsDatabase: boolean;
+  proxy: boolean;
   createdAt: string;
   updatedAt: string;
   environments: ServiceEnvironment[];
@@ -99,7 +104,11 @@ export interface ServiceDatabase {
 export interface CreateServiceRequest {
   name: string;
   description?: string;
-  version: string;
+  owner: string;
+  tags: string[];
+  serviceType: 'APPLICATION' | 'DATABASE' | 'QUEUE' | 'CACHE' | 'GATEWAY' | 'MONITORING';
+  supportsDatabase: boolean;
+  proxy: boolean;
 }
 
 export interface UpdateServiceRequest {
@@ -107,6 +116,11 @@ export interface UpdateServiceRequest {
   description?: string;
   version?: string;
   status?: 'active' | 'inactive' | 'deprecated';
+  owner?: string;
+  tags?: string[];
+  serviceType?: 'APPLICATION' | 'DATABASE' | 'QUEUE' | 'CACHE' | 'GATEWAY' | 'MONITORING';
+  supportsDatabase?: boolean;
+  proxy?: boolean;
 }
 
 export interface CreateEndpointRequest {

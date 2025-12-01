@@ -32,7 +32,7 @@ export const useServices = (params?: {
     } finally {
       setLoading(false);
     }
-  }, [params]);
+  }, [JSON.stringify(params)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     fetchServices();
