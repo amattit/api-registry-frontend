@@ -27,6 +27,25 @@ const schema = yup.object({
     .string()
     .oneOf(['active', 'inactive', 'deprecated'], 'Выберите корректный статус')
     .optional(),
+  owner: yup
+    .string()
+    .optional()
+    .min(2, 'Владелец должен содержать минимум 2 символа')
+    .max(100, 'Владелец не должен превышать 100 символов'),
+  tags: yup
+    .array()
+    .of(yup.string().required())
+    .optional(),
+  serviceType: yup
+    .string()
+    .oneOf(['APPLICATION', 'DATABASE', 'QUEUE', 'CACHE', 'GATEWAY', 'MONITORING'], 'Выберите корректный тип сервиса')
+    .optional(),
+  supportsDatabase: yup
+    .boolean()
+    .optional(),
+  proxy: yup
+    .boolean()
+    .optional(),
 });
 
 
@@ -37,12 +56,15 @@ export const EditServicePage: React.FC = () => {
   const { service, loading: serviceLoading, error: serviceError } = useService(id || null);
   const { updateService, loading: updateLoading, error: updateError } = useUpdateService();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
 
   const {
     register,
     handleSubmit,
     formState: { errors, isDirty },
     reset,
+    setValue,
   } = useForm({
     resolver: yupResolver(schema),
     mode: 'onChange',
@@ -56,7 +78,12 @@ export const EditServicePage: React.FC = () => {
         description: service.description || '',
         version: service.version,
         status: service.status,
+        owner: service.owner,
+        serviceType: service.serviceType,
+        supportsDatabase: service.supportsDatabase,
+        proxy: service.proxy,
       });
+      setTags(service.tags || []);
     }
   }, [service, reset]);
 
@@ -71,6 +98,11 @@ export const EditServicePage: React.FC = () => {
         description: data.description || undefined,
         version: data.version || undefined,
         status: data.status as 'active' | 'inactive' | 'deprecated' | undefined,
+        owner: data.owner || undefined,
+        tags: tags.length > 0 ? tags : undefined,
+        serviceType: data.serviceType || undefined,
+        supportsDatabase: data.supportsDatabase,
+        proxy: data.proxy,
       };
       const updatedService = await updateService(id, updateData);
       if (updatedService) {
@@ -89,6 +121,28 @@ export const EditServicePage: React.FC = () => {
       navigate(`/services/${id}`);
     } else {
       navigate('/services');
+    }
+  };
+
+  const addTag = () => {
+    if (tagInput.trim() && !tags.includes(tagInput.trim())) {
+      const newTags = [...tags, tagInput.trim()];
+      setTags(newTags);
+      setValue('tags', newTags);
+      setTagInput('');
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    const newTags = tags.filter(tag => tag !== tagToRemove);
+    setTags(newTags);
+    setValue('tags', newTags);
+  };
+
+  const handleTagInputKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addTag();
     }
   };
 
@@ -193,6 +247,88 @@ export const EditServicePage: React.FC = () => {
               </p>
             </div>
 
+            {/* Owner */}
+            <Input
+              label="Владелец"
+              placeholder="Например: backend-team"
+              error={errors.owner?.message}
+              helperText="Команда или разработчик, ответственный за сервис"
+              {...register('owner')}
+            />
+
+            {/* Tags */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Теги
+              </label>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {tags.map((tag, index) => (
+                  <span
+                    key={index}
+                    className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800"
+                  >
+                    {tag}
+                    <button
+                      type="button"
+                      onClick={() => removeTag(tag)}
+                      className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-primary-400 hover:bg-primary-200 hover:text-primary-500 focus:outline-none focus:bg-primary-200 focus:text-primary-500"
+                    >
+                      <svg className="w-2 h-2" stroke="currentColor" fill="none" viewBox="0 0 8 8">
+                        <path strokeLinecap="round" strokeWidth="1.5" d="m1 1 6 6m0-6L1 7" />
+                      </svg>
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex">
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyPress={handleTagInputKeyPress}
+                  placeholder="Добавить тег..."
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-l-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={addTag}
+                  className="px-4 py-2 border border-l-0 border-gray-300 rounded-r-md bg-gray-50 text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                >
+                  Добавить
+                </button>
+              </div>
+              {errors.tags && (
+                <p className="mt-1 text-sm text-red-600">{errors.tags.message}</p>
+              )}
+              <p className="mt-1 text-sm text-gray-500">
+                Добавьте теги для категоризации сервиса (например: users, authentication, api)
+              </p>
+            </div>
+
+            {/* Service Type */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Тип сервиса
+              </label>
+              <select
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm transition-colors"
+                {...register('serviceType')}
+              >
+                <option value="APPLICATION">Приложение</option>
+                <option value="DATABASE">База данных</option>
+                <option value="QUEUE">Очередь сообщений</option>
+                <option value="CACHE">Кэш</option>
+                <option value="GATEWAY">Шлюз</option>
+                <option value="MONITORING">Мониторинг</option>
+              </select>
+              {errors.serviceType && (
+                <p className="mt-1 text-sm text-red-600">{errors.serviceType.message}</p>
+              )}
+              <p className="mt-1 text-sm text-gray-500">
+                Выберите тип сервиса для правильной категоризации
+              </p>
+            </div>
+
             {/* Version */}
             <Input
               label="Версия"
@@ -221,6 +357,32 @@ export const EditServicePage: React.FC = () => {
               <p className="mt-1 text-sm text-gray-500">
                 Текущий статус сервиса в системе
               </p>
+            </div>
+
+            {/* Supports Database */}
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                id="supportsDatabase"
+                className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                {...register('supportsDatabase')}
+              />
+              <label htmlFor="supportsDatabase" className="ml-2 block text-sm text-gray-900">
+                Поддерживает базу данных
+              </label>
+            </div>
+
+            {/* Proxy */}
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                id="proxy"
+                className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                {...register('proxy')}
+              />
+              <label htmlFor="proxy" className="ml-2 block text-sm text-gray-900">
+                Использует прокси
+              </label>
             </div>
 
             {/* Error Display */}
@@ -257,7 +419,7 @@ export const EditServicePage: React.FC = () => {
               <Button
                 type="submit"
                 loading={updateLoading}
-                disabled={!isDirty || updateLoading}
+                disabled={!isDirty || updateLoading || tags.length === 0}
               >
                 Сохранить изменения
               </Button>
@@ -282,6 +444,8 @@ export const EditServicePage: React.FC = () => {
                   <li>При изменении версии следуйте семантическому версионированию</li>
                   <li>Изменение статуса на "Устаревший" уведомит пользователей о планах по выводу из эксплуатации</li>
                   <li>Обновление описания поможет другим разработчикам лучше понять назначение сервиса</li>
+                  <li>Актуализируйте теги и тип сервиса для улучшения поиска и категоризации</li>
+                  <li>Убедитесь, что информация о владельце актуальна</li>
                   <li>После сохранения изменений проверьте, что все зависимые сервисы работают корректно</li>
                 </ul>
               </div>
