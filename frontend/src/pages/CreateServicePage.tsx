@@ -79,10 +79,21 @@ export const CreateServicePage: React.FC = () => {
     Object.keys(errors).length === 0
   );
 
+  // Debug logging
+  console.log('Form validation debug:', {
+    name: watchedValues.name,
+    owner: watchedValues.owner,
+    tagsLength: tags.length,
+    watchedTags: watchedValues.tags,
+    errorsCount: Object.keys(errors).length,
+    errors: errors,
+    isFormValid
+  });
+
   // Синхронизируем теги с формой при инициализации
   useEffect(() => {
     setValue('tags', tags);
-  }, [tags, setValue]);
+  }, [tags]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onSubmit = async (data: any) => {
     setSubmitError(null);

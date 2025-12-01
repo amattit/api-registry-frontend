@@ -179,7 +179,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       setSearchResults([]);
       setSelectedIndex(-1);
     }
-  }, [isOpen, setSelectedIndex]);
+  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
